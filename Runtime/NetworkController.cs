@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.IO;
 using Unity.Netcode;
 using UnityEngine;
 
 
 namespace Karapak.Konnect
 {
+
     [RequireComponent(typeof(NetworkManager))]
     public class NetworkController : MonoBehaviour
     {
@@ -16,8 +18,11 @@ namespace Karapak.Konnect
         [SerializeField]
         private Dictionary<string, SessionHandler> handlerRegistry;
 
+        public ConnectionPayload PayloadMain { get; private set; }
+
         private NetworkManager manager;
         public SessionHandler ActiveHandler { get; private set; }
+        private string StoredPassword;
         public bool Online => manager.IsListening || manager.IsServer || manager.IsClient;
         public event Action OnHandlerChanged;
 
@@ -27,6 +32,25 @@ namespace Karapak.Konnect
         void Awake()
         {
             manager = GetComponent<NetworkManager>();
+
+            PayloadMain = new ConnectionPayload();
+
+            if (manager.NetworkConfig.ConnectionApproval)
+            {
+                manager.ConnectionApprovalCallback = OnConnectionRequest;
+            }
+        }
+
+        private void OnConnectionRequest(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
+        {
+            var payload = new ConnectionPayload(request.Payload);
+
+            if (payload.IsValid)
+            {
+                response.Approved = false;
+                return;
+            }
+            // run handler check logic here against the payload
         }
 
         #endregion
